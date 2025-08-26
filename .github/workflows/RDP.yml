@@ -1,0 +1,27 @@
+name: RDP
+
+on: workflow_dispatch
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+    - name: Download ngrok
+      run: |
+        Invoke-WebRequest https://bin.equinox.io/c/bNyj1mQY4c/ngrok-stable-windows-amd64.zip -OutFile ngrok.zip
+        Expand-Archive ngrok.zip -DestinationPath ngrok
+        cd ngrok
+        .\ngrok.exe authtoken YOUR_AUTH_TOKEN
+
+    - name: Enable RDP
+      run: |
+        net user runneradmin YOUR_PASSWORD /add
+        net localgroup administrators runneradmin /add
+        reg add "HKLM\System\CurrentControlSet\Control\Terminal Server" /v fDenyTSConnections /t REG_DWORD /d 0 /f
+        Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+
+    - name: Start ngrok tunnel
+      run: |
+        cd ngrok
+        Start-Process powershell -ArgumentList '-NoExit -Command .\ngrok.exe tcp 3389'
